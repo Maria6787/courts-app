@@ -8,6 +8,7 @@ import {
   Loader2,
   RotateCcw,
   ShieldAlert,
+  ShoppingBag,
   Trash2,
   UserX,
 } from "lucide-react";
@@ -112,6 +113,12 @@ export default function AdminPage() {
   const total = bookings.length;
   const noShowRate = total ? Math.round((noShowCount / total) * 100) : 0;
 
+  // Store analytics.
+  const storeRevenue = orders
+    .filter((o) => o.status !== "CANCELLED")
+    .reduce((sum, o) => sum + o.total, 0);
+  const totalOrders = orders.length;
+
   // Refunds awaiting processing.
   const pendingBookingRefunds = bookings.filter(
     (b) => b.refundStatus === "REQUESTED",
@@ -147,6 +154,8 @@ export default function AdminPage() {
         <Stat label="Active (upcoming)" value={String(activeCount)} />
         <Stat label="Revenue collected" value={formatIDR(revenueCollected)} />
         <Stat label="No-show rate" value={`${noShowRate}%`} />
+        <Stat label="Store orders" value={String(totalOrders)} />
+        <Stat label="Store revenue" value={formatIDR(storeRevenue)} />
       </div>
 
       {/* Refunds to process */}
@@ -300,6 +309,69 @@ export default function AdminPage() {
                         <UserX className="h-4 w-4 text-red-500" />
                       </button>
                     </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Equipment orders table */}
+      <h2 className="mb-3 mt-10 flex items-center gap-2 text-lg font-bold">
+        <ShoppingBag className="h-5 w-5 text-accent-500" />
+        Equipment Orders
+      </h2>
+      {orders.length === 0 ? (
+        <div className="glass rounded-3xl p-12 text-center text-slate-500 dark:text-slate-400">
+          No equipment orders yet.
+        </div>
+      ) : (
+        <div className="glass overflow-x-auto rounded-3xl">
+          <table className="w-full min-w-[640px] text-left text-sm">
+            <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
+              <tr>
+                <th className="px-5 py-3">Ref</th>
+                <th className="px-5 py-3">Customer</th>
+                <th className="px-5 py-3">Items</th>
+                <th className="px-5 py-3">Date</th>
+                <th className="px-5 py-3">Total</th>
+                <th className="px-5 py-3">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {orders.map((o) => (
+                <tr
+                  key={o.id}
+                  className="border-b border-slate-100 last:border-0 dark:border-slate-800/60"
+                >
+                  <td className="px-5 py-3 font-mono text-xs">{o.reference}</td>
+                  <td className="px-5 py-3">
+                    <div className="font-medium">{o.customerName}</div>
+                    <div className="text-xs text-slate-400">
+                      {o.customerEmail}
+                    </div>
+                  </td>
+                  <td className="px-5 py-3">
+                    {o.items.map((i) => `${i.qty ?? 1}× ${i.label}`).join(", ")}
+                  </td>
+                  <td className="px-5 py-3">
+                    {new Date(o.createdAt).toLocaleDateString("en-US", {
+                      day: "numeric",
+                      month: "short",
+                    })}
+                  </td>
+                  <td className="px-5 py-3">{formatIDR(o.total)}</td>
+                  <td className="px-5 py-3">
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        o.status === "CANCELLED"
+                          ? "bg-slate-400/20 text-slate-500 dark:text-slate-400"
+                          : "bg-accent-500/20 text-accent-700 dark:text-accent-400"
+                      }`}
+                    >
+                      {o.status}
+                    </span>
                   </td>
                 </tr>
               ))}
